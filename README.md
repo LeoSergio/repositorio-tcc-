@@ -1,10 +1,12 @@
-# Repositório de TCC
+# Repositório de TCC • UFRN
 
 Sistema web para guardar, revisar e publicar Trabalhos de Conclusão de Curso de uma instituição de ensino. Os trabalhos passam por um fluxo de revisão e, depois de aprovados e autorizados pelo autor, entram em um acervo público com busca.
 
-> **Projeto acadêmico.** Desenvolvido na disciplina de **[Programação Web]**, com base nas receitas 13 a 21 de Programação Web (Next.js). Os dados usados na demonstração são **fictícios**.
+> **Projeto acadêmico.** Desenvolvido na disciplina de **Programação Web**, com base nas receitas 13 a 23 de Programação Web (Next.js). Não é um serviço oficial da universidade e os dados da demonstração são **fictícios**.
 
-**Autor:** Leandro Sérgio da Silva
+**Demonstração:** https://repositorio-tcc-seven.vercel.app  
+**Código:** https://github.com/LeoSergio/repositorio-tcc-  
+**Autor:** Leandro S. Silva
 
 ## O problema
 
@@ -19,11 +21,11 @@ Em muitas instituições, os TCCs ficam espalhados em pen drives, e-mails e past
 
 | Perfil | O que pode fazer |
 |---|---|
-| **Visitante** (sem login) | Buscar no acervo por título, resumo, palavras-chave, curso e ano. Ler os dados e baixar o PDF dos trabalhos publicados. |
-| **Aluno** | Criar o trabalho, enviar o PDF (cada envio vira uma versão), autorizar a publicação, enviar para revisão e acompanhar o histórico. |
-| **Orientador** | Ver os trabalhos que orienta, ler o PDF, e aprovar ou devolver com comentário. |
-| **Coordenador** | Ver todos os trabalhos, publicar os aprovados e despublicar quando necessário. |
-| **Admin** | Gerenciar cursos e definir o papel dos usuários. |
+| **Visitante** (sem login) | Buscar no acervo por texto, curso, ano e palavra-chave. Ler os dados e baixar o PDF dos trabalhos publicados e liberados. |
+| **Aluno** | Criar o trabalho, enviar o PDF (cada envio vira uma versão), autorizar a publicação, enviar para revisão, acompanhar o status e visualizar o comprovante de situação. |
+| **Orientador** | Ver os trabalhos que orienta, abrir o PDF, e aprovar ou devolver com comentário. |
+| **Coordenador** | Ver os trabalhos aprovados e publicados, publicar (com licença e embargo opcional) e despublicar. |
+| **Admin** | Perfil reservado à administração. Por ora o papel das contas é definido por SQL (veja "Como rodar"). |
 
 ### Fluxo de um trabalho
 
@@ -40,7 +42,8 @@ rascunho ──► em_revisao ──► aprovado ──► publicado
 
 ## Tecnologias
 
-- **Next.js 15** (App Router), React e JavaScript, como nas receitas da disciplina
+- **Next.js 15** (App Router), React 19 e JavaScript, como nas receitas da disciplina
+- **Tailwind CSS** para o visual
 - **Supabase**: Postgres, Auth e Storage
 - **API própria** com Route Handlers (`app/api`)
 - Deploy na **Vercel**
@@ -49,7 +52,7 @@ rascunho ──► em_revisao ──► aprovado ──► publicado
 
 | Requisito | Como foi atendido |
 |---|---|
-| Banco de dados Supabase | Tabelas `cursos`, `perfis`, `trabalhos`, `trabalho_versoes`, `revisoes` e `historico`, mais bucket privado para os PDFs |
+| Banco de dados Supabase | Tabelas `cursos`, `perfis`, `trabalhos`, `trabalho_versoes`, `revisoes` e `historico`, duas views (`acervo_publico` e `orientadores`) e um bucket privado para os PDFs |
 | API própria | Route Handlers em `app/api` (veja a seção de endpoints) |
 | Operação CRUD | Criar, listar, editar e excluir trabalhos (exclusão lógica) |
 | Página ou funcionalidade restrita | Painel do aluno, do orientador e da coordenação, protegidos por login, perfil e RLS |
@@ -58,49 +61,52 @@ rascunho ──► em_revisao ──► aprovado ──► publicado
 
 | Receita | Onde aparece no projeto |
 |---|---|
-| 13 e 14 | Estrutura da aplicação, páginas e componentes |
-| 15 | Layouts: público e painel restrito |
-| 16 | Listagem de trabalhos com busca de dados no servidor |
-| 17 | Formulário de pesquisa do acervo |
-| 18 | Filtros interativos em Client Components |
-| 19 | API própria em `app/api` |
-| 20 | Server Actions no envio e na revisão |
-| 21 | Página de cada trabalho publicado (`/acervo/[id]`) com geração estática |
+| 13 e 14: páginas e componentes | Rotas do App Router em `app/` e componentes reutilizáveis em `components/` |
+| 15: layouts | Layout raiz, `(publico)` com cabeçalho e rodapé, e `(restrito)/painel` com menu lateral |
+| 16: busca de dados | Server Components que leem o banco: home, lista do acervo, painel e telas de revisão |
+| 17: formulário de pesquisa | Formulário GET do acervo (`/acervo?q=...&curso=...&ano=...`), lido em `searchParams` |
+| 18: Client Components | Menu do cabeçalho (com detecção de sessão), filtros do acervo, ordenação e formulários do aluno, do professor e da coordenação |
+| 19: API própria | Route Handlers em `app/api/trabalhos` e `app/api/acervo` |
+| 20: Server Actions | Login, cadastro e saída (`app/actions/authActions.js`) |
+| 21: rotas dinâmicas e SSG | `/acervo/[id]` com `generateStaticParams` e `revalidate` |
+
+> Confira esta tabela com o texto das receitas antes da entrega.
 
 ## Segurança e proteção dos dados
 
 A proteção é feita em **três camadas**, para que uma falha em uma não exponha os dados:
 
 1. **Rota:** o middleware do Next.js redireciona para o login quem não tem sessão.
-2. **Servidor:** cada rota da API e cada Server Action confere o usuário antes de agir.
+2. **Servidor:** cada rota da API e cada página restrita confere o usuário e o papel antes de agir.
 3. **Banco (RLS):** o Postgres só devolve as linhas que aquele usuário pode ver, mesmo se a API errar.
 
 Outras medidas:
 
-- **Exclusão lógica:** nada é apagado de verdade (`deleted_at`), então tudo pode ser restaurado.
+- **Exclusão lógica:** nada é apagado de verdade (`deleted_at`).
 - **Versões de arquivo:** o PDF nunca é sobrescrito. Cada envio é uma nova versão.
 - **Histórico:** toda criação, edição, mudança de status e exclusão é registrada.
-- **Papéis protegidos:** quem se cadastra entra como aluno. Só um admin muda o papel de alguém.
+- **Papéis protegidos:** quem se cadastra entra como aluno. O papel nunca vem do formulário.
 - **Máquina de estados no banco:** as transições de status são validadas por trigger, e não só pela tela.
 - **Acervo público restrito:** o visitante acessa só a view `acervo_publico`, sem e-mail nem caminho do arquivo.
 - **Autorização do autor e embargo:** sem autorização não há publicação, e o download respeita a data de embargo.
-- **PDFs em bucket privado:** o download público usa um link temporário gerado no servidor.
+- **PDFs em bucket privado:** o download usa um link temporário (60 s) gerado no servidor, depois de conferir publicação, autorização e embargo.
+- **Chave secreta só no servidor:** a `SUPABASE_SECRET_KEY` é usada apenas em um módulo `server-only`.
 
 ## Endpoints da API
 
 | Método e rota | Quem usa | Função |
 |---|---|---|
-| `GET /api/acervo` | Público | Busca e filtros no acervo |
 | `GET /api/acervo/[id]/download` | Público | Link temporário do PDF (confere publicação, autorização e embargo) |
-| `GET /api/trabalhos` | Logado | Lista os trabalhos do usuário |
+| `GET /api/trabalhos` | Aluno | Lista os trabalhos do aluno logado |
 | `POST /api/trabalhos` | Aluno | Cria um rascunho |
-| `GET /api/trabalhos/[id]` | Logado | Detalhe, se tiver permissão |
+| `GET /api/trabalhos/[id]` | Aluno | Detalhe do próprio trabalho |
 | `PUT /api/trabalhos/[id]` | Aluno | Edita (só rascunho ou devolvido) |
 | `DELETE /api/trabalhos/[id]` | Aluno | Exclusão lógica |
-| `POST /api/trabalhos/[id]/arquivo` | Aluno | Envia uma nova versão do PDF |
+| `GET /api/trabalhos/[id]/arquivo` | Logado | Abre o PDF por link temporário (aluno, orientador ou coordenação) |
+| `POST /api/trabalhos/[id]/arquivo` | Aluno | Registra uma nova versão do PDF |
 | `POST /api/trabalhos/[id]/enviar` | Aluno | Envia para revisão |
 | `POST /api/trabalhos/[id]/revisao` | Orientador | Aprova ou devolve |
-| `POST /api/trabalhos/[id]/publicar` | Coordenador | Publica ou despublica |
+| `POST /api/trabalhos/[id]/publicacao` | Coordenador | Publica (licença e embargo) ou despublica |
 
 ## Como rodar localmente
 
@@ -114,34 +120,33 @@ Outras medidas:
 1. **Clone o repositório e instale as dependências**
 
    ```bash
-   git clone [URL DO REPOSITÓRIO]
-   cd [NOME DA PASTA]
+   git clone https://github.com/LeoSergio/repositorio-tcc-.git
+   cd repositorio-tcc-
    npm install
    ```
 
-2. **Crie o banco.** No painel do Supabase, abra o *SQL Editor* e rode o arquivo [`supabase/schema.sql`](supabase/schema.sql). Ele cria as tabelas, as regras de acesso (RLS), o bucket de PDFs e alguns cursos de exemplo.
+2. **Crie o banco.** No painel do Supabase, abra o *SQL Editor* e rode o arquivo [`supabase/schema.sql`](supabase/schema.sql). Ele cria as tabelas, as regras de acesso (RLS), as permissões (GRANT), o bucket de PDFs e alguns cursos de exemplo.
 
-3. **Configure as variáveis de ambiente.** Crie um arquivo `.env.local` na raiz:
+3. **Desligue a confirmação de e-mail** (só para desenvolvimento): *Authentication → Sign In / Providers → Email → Confirm email*.
+
+4. **Configure as variáveis de ambiente.** Copie `.env.example` para `.env.local`:
 
    ```env
-    NEXT_PUBLIC_SUPABASE_URL=
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-    SUPABASE_SECRET_KEY=
+   NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   SUPABASE_SECRET_KEY=sb_secret_...
    ```
 
-   > O nome da chave pública (`anon` ou `publishable`) varia conforme o painel do Supabase. Use o que ele mostrar e ajuste o nome no código.
+   > **Atenção:** a `SUPABASE_SECRET_KEY` ignora o RLS. Use apenas no servidor, nunca em variável `NEXT_PUBLIC_` e nunca a envie ao GitHub.
 
-   > **Atenção:** a `SUPABASE_SERVICE_ROLE_KEY` ignora o RLS. Use apenas no servidor, nunca em variável `NEXT_PUBLIC_` e nunca a envie ao GitHub.
-
-4. **Crie os usuários de teste.** Cadastre contas pelo próprio app (ou pelo painel do Supabase) e promova-as no *SQL Editor*:
+5. **Crie os usuários de teste.** Cadastre contas pelo próprio app (entram como aluno) e promova-as no *SQL Editor*:
 
    ```sql
    update public.perfis set papel = 'orientador'  where id = '<uuid do professor>';
    update public.perfis set papel = 'coordenador' where id = '<uuid da coordenação>';
-   update public.perfis set papel = 'admin'       where id = '<uuid do admin>';
    ```
 
-5. **Inicie o servidor**
+6. **Inicie o servidor**
 
    ```bash
    npm run dev
@@ -149,58 +154,76 @@ Outras medidas:
 
    Acesse `http://localhost:3000`.
 
-## Como testar as permissões
+### Deploy na Vercel
 
-Crie pelo menos duas contas de aluno e confira que:
+1. Importe o repositório na Vercel (framework Next.js, sem mudar os comandos).
+2. Cadastre as três variáveis de ambiente acima.
+3. No Supabase, em *Authentication → URL Configuration*, coloque o endereço da Vercel em *Site URL* e em *Redirect URLs*.
 
-- uma aluna **não enxerga** os trabalhos da outra;
-- o aluno **não consegue editar** o trabalho depois de enviá-lo para revisão;
-- o visitante só vê trabalhos **publicados** e **autorizados**;
-- o orientador só vê os trabalhos que orienta;
-- ninguém consegue pular etapas do fluxo (por exemplo, de "em revisão" direto para "publicado").
+## Contas para testes
+
+- **Visitante e Aluno:** qualquer pessoa pode navegar pelo acervo público ou criar uma conta de aluno diretamente em `/cadastro`.
+- **Orientador e Coordenador:** por segurança, as credenciais de demonstração desses perfis não ficam expostas neste repositório — são informadas diretamente na entrega para avaliação (ou podem ser criadas localmente via SQL conforme o passo a passo acima).
+
+## Testes realizados
+
+O roteiro completo está em [`docs/TESTES.md`](docs/TESTES.md). Resumo do que foi verificado:
+
+| Verificação | Resultado |
+|---|---|
+| Fluxo completo: aluno envia, orientador devolve, aluno reenvia, orientador aprova, coordenação publica | [ ] |
+| Aluno não enxerga o trabalho de outro aluno | [ ] |
+| Aluno não consegue editar depois de enviar para revisão | [ ] |
+| Aluno não consegue aprovar nem publicar (API responde 403) | [ ] |
+| Visitante sem login não acessa `/painel` nem `/api/trabalhos` | [ ] |
+| Trabalho com embargo não libera o download | [ ] |
+| Trabalho sem autorização do autor não é publicado | [ ] |
+| Devolver sem comentário é recusado | [ ] |
+| Telas públicas e painel funcionam no celular | [ ] |
 
 ## Estrutura do projeto
 
 ```
 middleware.js                 proteção de rotas e renovação da sessão
 lib/
-  supabase/                   clientes do Supabase (navegador, servidor e admin)
-  server/                     regras de negócio usadas pela API e pelas Server Actions
+  supabase/                   clientes do Supabase (navegador, servidor, público e admin)
+  server/                     acesso ao banco e regras usadas pela API e pelas páginas
+  validacao.js, status.js     validação dos formulários e rótulos de status
 app/
-  (publico)/                  home, acervo e página de cada trabalho
+  (publico)/                  home, acervo, página de cada trabalho e "Sobre"
   (auth)/                     login e cadastro
-  (restrito)/painel/          meus trabalhos, revisões e gestão
-  actions/                    Server Actions (receita 20)
+  (restrito)/painel/          visão geral, meus trabalhos, revisões e gestão
+  actions/                    Server Actions de autenticação (receita 20)
   api/                        rotas da API (receita 19)
-components/                   interface reutilizável
+components/                   interface reutilizável (acervo, trabalhos, painel, layout, auth)
 supabase/
-  schema.sql                  tabelas, RLS, triggers e bucket
+  schema.sql                  tabelas, RLS, triggers, permissões e bucket
+docs/                         protótipos e roteiro de testes
 ```
 
-> Ajuste esta árvore ao que de fato existir no repositório.
-
-## Status do projeto
-
-- [ ] Banco no Supabase com RLS
-- [ ] Login e cadastro
-- [ ] Proteção de rotas
-- [ ] CRUD de trabalhos pela API
-- [ ] Envio de PDF com versões
-- [ ] Fluxo de revisão (aprovar e devolver)
-- [ ] Publicação pela coordenação
-- [ ] Acervo público com busca
-- [ ] Página de detalhe com geração estática
-- [ ] Deploy na Vercel
-
-## Telas
-
-> Adicione aqui os prints do acervo, do painel do aluno, da revisão e da coordenação. Use apenas dados fictícios.
-
-## Limitações e próximos passos
+## Limitações conhecidas
 
 - Cada trabalho tem **um autor**. Trabalhos em dupla ou grupo ficam para uma próxima versão.
+- Não há recuperação de senha nem e-mails automáticos de aviso.
+- Não há tela de administração: os papéis de orientador e coordenador são definidos por SQL.
 - Não há integração com o sistema acadêmico da instituição. A matrícula e outros dados cadastrais não são coletados.
-- Possíveis evoluções: campos da ficha catalográfica, banca examinadora, detecção de temas parecidos por palavras-chave e relatório para a coordenação.
+- O projeto gratuito do Supabase é pausado depois de um período sem uso.
+
+## Trabalhos futuros: do repositório de TCC a um acervo acadêmico geral
+
+O fluxo (envio, revisão pelo orientador, publicação pela coordenação e consulta pública) serve para qualquer produção acadêmica. Há cursos em que o aluno não faz TCC, mas produz artigos, monografias e relatórios. A proposta é ampliar o sistema para atender também esses casos, e ela pode se tornar um projeto de extensão com a participação de coordenações de curso e da biblioteca.
+
+Mudanças previstas:
+
+- Campo "tipo de trabalho" (TCC, artigo, monografia, dissertação, tese, relatório), com filtro no acervo.
+- Referência ABNT ajustada a cada tipo.
+- Suporte a vários autores por trabalho.
+- Campos extras para artigos (periódico, evento, DOI).
+- Recuperação de senha e integração com o login institucional(SIGAA).
+- Notificações por e-mail a cada mudança de status.
+- Painel de estatísticas para a coordenação (trabalhos por curso, ano e tipo).
+
+Para o projeto de extensão, um piloto com um curso que não tem TCC permitiria validar o fluxo com usuários reais e alinhar o sistema às normas da biblioteca (licenças, embargo, metadados).
 
 ## Aviso
 
@@ -208,4 +231,4 @@ Este é um projeto acadêmico. Não use trabalhos reais sem a autorização dos 
 
 ## Licença
 
-[ESCOLHA UMA LICENÇA, por exemplo MIT, ou remova esta seção]
+Veja o arquivo [`LICENSE`](LICENSE).
