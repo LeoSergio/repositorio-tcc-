@@ -10,12 +10,15 @@ Sistema web para guardar, revisar e publicar Trabalhos de Conclusão de Curso de
 
 ## O problema
 
-Em muitas instituições, os TCCs ficam espalhados em pen drives, e-mails e pastas de professores. Isso causa:
+Em muitas instituições, os TCCs e trabalhos acadêmicos ficam espalhados em pen drives, e-mails e mensagens soltas. Além disso, conciliar horários entre professores e alunos para reuniões presenciais de acompanhamento costuma ser difícil, e o acervo institucional tradicional só recebe o trabalho depois de totalmente aprovado. Isso gera:
 
-- perda de trabalhos antigos;
-- temas repetidos sem que ninguém perceba;
-- alunos sem referências de trabalhos anteriores;
-- coordenação sem visão de quem está em cada etapa.
+- perda de arquivos antigos e falta de controle sobre qual é a versão mais recente;
+- retorno do orientador espalhado em e-mails sem histórico organizado;
+- dificuldade de acompanhamento à distância entre reuniões;
+- temas repetidos e alunos sem referências acessíveis de trabalhos anteriores;
+- coordenação sem visão clara de quem está em cada etapa.
+
+**Como a plataforma resolve:** concentra em um só fluxo — do rascunho à publicação — o envio de versões, os pareceres do orientador, a aprovação da coordenação e o armazenamento seguro, facilitando a comunicação entre aluno e professor sem burocracia.
 
 ## O que o sistema faz
 
@@ -216,6 +219,7 @@ O fluxo (envio, revisão pelo orientador, publicação pela coordenação e cons
 Mudanças previstas:
 
 - Campo "tipo de trabalho" (TCC, artigo, monografia, dissertação, tese, relatório), com filtro no acervo.
+- Aceitar outros formatos de arquivo além de PDF (ex.: DOCX, ODT, código-fonte ou anexos complementares).
 - Referência ABNT ajustada a cada tipo.
 - Suporte a vários autores por trabalho.
 - Campos extras para artigos (periódico, evento, DOI).
